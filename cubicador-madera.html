@@ -175,6 +175,7 @@ tr.destello td{animation:destello 2.2s ease-out}
     <div>
       <h1>CUBICADOR DE MADERA</h1>
       <p class="ref">1 pieza = bloque de 10 × 10 cm y 3 m de largo</p>
+      <p class="ref">Los largos y medidas que crees quedan guardados en este dispositivo.</p>
     </div>
   </div>
   <div class="herramientas">
@@ -381,6 +382,7 @@ function htmlLargo(L) {
 function render() {
   contenedor.innerHTML = largos.map(htmlLargo).join('');
   actualizar();
+  guardarNuevas();
 }
 
 // Recalcula piezas de cada medida, subtotales y totales (sin redondear; solo se redondea al mostrar).
@@ -794,8 +796,13 @@ function interpretarCsv(texto) {
   }
   if (!encabezado) throw new Error('El archivo no es un cálculo exportado por el Cubicador de Madera. No se importó nada.');
 
-  // Se parte de las medidas iniciales y se cargan los largos, medidas y cantidades del archivo.
   // Piezas y totales NO se leen del archivo: se recalculan con la fórmula.
+  return construir(leidos);
+}
+
+// Parte de las medidas iniciales y agrega los largos, medidas y cantidades indicados.
+// leidos: [{ m, medidas: [{ a, b, cant }] }]
+function construir(leidos) {
   const base = crearInicial();
   for (const r of leidos) {
     let L = base.find(x => x.m === r.m);
@@ -807,6 +814,43 @@ function interpretarCsv(texto) {
     }
   }
   return ordenar(base);
+}
+
+/* ---------------- Guardado en el dispositivo (solo largos y medidas nuevos, sin cantidades) ---------------- */
+const CLAVE_GUARDADO = 'cubicador-madera.nuevas.v1';
+let avisoGuardadoMostrado = false;
+function guardarNuevas() {
+  const datos = [];
+  for (const L of largos) {
+    const nuevas = L.medidas.filter(x => !x.inicial).map(x => [x.a, x.b]);
+    if (!L.inicial || nuevas.length) datos.push({ m: L.m, medidas: nuevas });
+  }
+  try {
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(datos));
+  } catch (_) {
+    if (datos.length && !avisoGuardadoMostrado) {
+      avisoGuardadoMostrado = true;
+      // Después del aviso de la acción, para que este no quede tapado.
+      setTimeout(() => aviso('No se pudieron guardar los largos y medidas nuevos en este dispositivo. Usa «Exportar CSV» para no perderlos.', 'error'), 0);
+    }
+  }
+}
+function leerNuevas() {
+  try {
+    const datos = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || '[]');
+    if (!Array.isArray(datos)) return [];
+    const valido = v => typeof v === 'number' && isFinite(v) && v >= 0;
+    return datos
+      .filter(d => d && valido(d.m) && Array.isArray(d.medidas))
+      .map(d => ({
+        m: d.m,
+        medidas: d.medidas
+          .filter(p => Array.isArray(p) && valido(p[0]) && valido(p[1]))
+          .map(([a, b]) => ({ a, b, cant: 0 }))
+      }));
+  } catch (_) {
+    return [];
+  }
 }
 
 const hayDatos = () => largos.some(L => !L.inicial || L.medidas.some(x => !x.inicial || x.cant > 0));
@@ -852,7 +896,8 @@ else addEventListener('resize', fijarAltura);
 fijarAltura();
 
 /* ---------------- Inicio ---------------- */
-largos = crearInicial();
+// Medidas iniciales + largos y medidas nuevos guardados en este dispositivo; cantidades en 0.
+largos = construir(leerNuevas());
 render();
 })();
 </script>
