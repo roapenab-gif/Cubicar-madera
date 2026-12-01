@@ -705,7 +705,10 @@ function generarCsv() {
   ];
   let totalPiezas = 0, totalBloques = 0;
   for (const L of largos) {
-    for (const x of L.medidas) {
+    // Solo se exportan las medidas con cantidad mayor a 0; los largos sin cantidades se omiten.
+    const conCantidad = L.medidas.filter(x => x.cant > 0);
+    if (!conCantidad.length) continue;
+    for (const x of conCantidad) {
       filas.push([fmtDec(L.m), fmtDec(x.a), fmtDec(x.b), fmtEntero(x.cant), fmt2(piezasDeMedida(x, L.m))]);
     }
     const t = totalesLargo(L);
@@ -724,6 +727,7 @@ function nombreArchivo() {
 }
 
 $('#btnExportar').addEventListener('click', () => {
+  if (!hayCantidades()) { aviso('No hay cantidades para exportar: todas están en 0.', 'error'); return; }
   const nombre = nombreArchivo();
   const url = URL.createObjectURL(new Blob([generarCsv()], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -797,7 +801,7 @@ function interpretarCsv(texto) {
   if (!encabezado) throw new Error('El archivo no es un cálculo exportado por el Cubicador de Madera. No se importó nada.');
 
   // Piezas y totales NO se leen del archivo: se recalculan con la fórmula.
-  return construir(leidos);
+  return leidos;
 }
 
 // Parte de las medidas iniciales y agrega los largos, medidas y cantidades indicados.
@@ -819,12 +823,17 @@ function construir(leidos) {
 /* ---------------- Guardado en el dispositivo (solo largos y medidas nuevos, sin cantidades) ---------------- */
 const CLAVE_GUARDADO = 'cubicador-madera.nuevas.v1';
 let avisoGuardadoMostrado = false;
-function guardarNuevas() {
-  const datos = [];
+// Largos y medidas creados por el usuario, con cantidad 0: [{ m, medidas: [{ a, b, cant: 0 }] }]
+function nuevasActuales() {
+  const r = [];
   for (const L of largos) {
-    const nuevas = L.medidas.filter(x => !x.inicial).map(x => [x.a, x.b]);
-    if (!L.inicial || nuevas.length) datos.push({ m: L.m, medidas: nuevas });
+    const nuevas = L.medidas.filter(x => !x.inicial).map(x => ({ a: x.a, b: x.b, cant: 0 }));
+    if (!L.inicial || nuevas.length) r.push({ m: L.m, medidas: nuevas });
   }
+  return r;
+}
+function guardarNuevas() {
+  const datos = nuevasActuales().map(d => ({ m: d.m, medidas: d.medidas.map(x => [x.a, x.b]) }));
   try {
     localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(datos));
   } catch (_) {
@@ -853,10 +862,10 @@ function leerNuevas() {
   }
 }
 
-const hayDatos = () => largos.some(L => !L.inicial || L.medidas.some(x => !x.inicial || x.cant > 0));
+const hayCantidades = () => largos.some(L => L.medidas.some(x => x.cant > 0));
 
 $('#btnImportar').addEventListener('click', () => {
-  if (hayDatos() && !confirm('Importar reemplaza el cálculo actual por el del archivo. ¿Continuar?')) return;
+  if (hayCantidades() && !confirm('Importar reemplaza las cantidades actuales por las del archivo. Tus largos y medidas creados se mantienen. ¿Continuar?')) return;
   archivoEl.click();
 });
 
@@ -877,15 +886,17 @@ archivoEl.addEventListener('change', async () => {
   let texto;
   try { texto = await leerTexto(archivo); }
   catch (_) { aviso('No se pudo leer el archivo.', 'error'); return; }
-  let nuevos;
-  try { nuevos = interpretarCsv(texto); }
+  let leidos;
+  try { leidos = interpretarCsv(texto); }
   catch (err) { aviso(err.message, 'error'); return; }
-  largos = nuevos;
+  // Se mantienen los largos y medidas creados (con cantidad 0) y se cargan las cantidades del archivo,
+  // agregando las medidas y largos del archivo que no existan.
+  largos = construir(nuevasActuales().concat(leidos));
   edicion = null;
   render();
   window.scrollTo({ top: 0, behavior: 'auto' });
-  const medidas = largos.reduce((n, L) => n + L.medidas.length, 0);
-  aviso(`Cálculo importado: ${largos.length} largos y ${medidas} medidas.`);
+  const n = leidos.reduce((t, r) => t + r.medidas.length, 0);
+  aviso(`Cálculo importado: ${n} medida${n === 1 ? '' : 's'} con cantidad.`);
 });
 
 /* ---------------- Altura de la barra fija ---------------- */
