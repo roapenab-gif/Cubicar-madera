@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CUBICADOR DE MADERA</title>
+<style>
+:root{
+  --bg:#f5f1ea; --surface:#ffffff; --surface-2:#faf6f0; --border:#e4dbce; --border-strong:#cbbca6;
+  --text:#2b231c; --muted:#6e6358; --accent:#8b5a2b; --accent-hover:#74481f; --on-accent:#ffffff;
+  --accent-soft:#f2e6d5; --danger:#b3261e; --danger-soft:#fde8e6; --aviso-error:#b3261e;
+  --flash:#ffe28a; --user:#c9893f; --input-bg:#ffffff; --zero:#a3978a;
+  --shadow:0 1px 2px rgba(43,35,28,.06),0 2px 8px rgba(43,35,28,.05);
+  --sticky:60px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#181512; --surface:#221e19; --surface-2:#29241e; --border:#383129; --border-strong:#51473b;
+    --text:#efe7dc; --muted:#aa9e91; --accent:#d59d5f; --accent-hover:#e5b37d; --on-accent:#1b1612;
+    --accent-soft:#30261c; --danger:#ff8f86; --danger-soft:#3d2220; --aviso-error:#9c2a22;
+    --flash:#6a5418; --user:#d59d5f; --input-bg:#1b1814; --zero:#6f655a;
+    --shadow:none;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--sticky) + 12px)}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.4}
+button,input{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- Cabecera ---------- */
+.cabecera{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:16px 16px 14px}
+.marca{display:flex;align-items:center;gap:12px;min-width:0}
+.marca svg{flex:none;width:42px;height:42px}
+h1{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:.06em;line-height:1.15}
+.ref{margin:3px 0 0;color:var(--muted);font-size:.85rem}
+.herramientas{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.nuevo-largo{display:flex;align-items:center;gap:8px}
+.nuevo-largo label{font-size:.85rem;color:var(--muted);font-weight:700;white-space:nowrap}
+.campo-unidad{position:relative;display:flex;align-items:center}
+.campo-unidad .inp{width:7.5rem;padding-right:2rem}
+.campo-unidad span{position:absolute;right:10px;color:var(--muted);pointer-events:none}
+.archivo{display:flex;gap:8px}
+
+/* ---------- Controles ---------- */
+.inp{height:40px;width:100%;min-width:0;padding:0 10px;border:1px solid var(--border-strong);border-radius:8px;
+  background:var(--input-bg);font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+.inp::placeholder{color:var(--zero)}
+.inp:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.inp.rechazo{border-color:var(--danger);outline:2px solid var(--danger);animation:sacudir .3s}
+@keyframes sacudir{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;border-radius:8px;
+  border:1px solid var(--border-strong);background:var(--surface);cursor:pointer;font-weight:650;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primario{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primario:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn svg,.btn-icon svg{width:18px;height:18px;flex:none}
+.btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:8px;
+  border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;flex:none}
+.btn-icon:hover{background:var(--surface-2);border-color:var(--border)}
+.btn-icon.peligro:hover{color:var(--danger);background:var(--danger-soft)}
+.btn-icon.ok{color:var(--accent)}
+.btn:focus-visible,.btn-icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- Barra de totales ---------- */
+.barra-totales{position:sticky;top:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.totales{display:flex;align-items:center;justify-content:space-between;gap:6px 28px;padding:9px 16px;flex-wrap:wrap}
+.totales .etq{font-weight:800;font-size:.9rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.totales .grupo{display:flex;gap:6px 28px;flex-wrap:wrap;margin-left:auto}
+.total{display:flex;align-items:baseline;gap:8px}
+.t-lbl{font-size:.78rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.t-val{font-size:1.55rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.total.principal .t-val{color:var(--accent)}
+.aviso{position:absolute;left:50%;top:calc(100% + 8px);transform:translate(-50%,-4px);width:max-content;
+  max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:var(--text);color:var(--bg);
+  font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.aviso.visible{opacity:1;transform:translate(-50%,0)}
+.aviso.error{background:var(--aviso-error);color:#fff}
+
+/* ---------- Largos (tarjetas) ---------- */
+.largos{columns:340px;column-gap:16px;padding:16px}
+.tarjeta{display:block;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin:0 0 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.t-cab{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;min-height:54px;
+  background:var(--accent-soft);border-bottom:1px solid var(--border)}
+.t-titulo{margin:0;font-size:1.15rem;font-weight:800;white-space:nowrap}
+.t-titulo:focus{outline:none}
+.tag{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:999px;
+  background:var(--accent);color:var(--on-accent)}
+.t-acc{display:flex;gap:2px;margin-left:auto}
+.t-edit-largo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.t-edit-largo label{font-weight:800}
+
+.tabla{width:100%;border-collapse:collapse;table-layout:fixed}
+.tabla col.c-a,.tabla col.c-b{width:19%}
+.tabla col.c-c{width:29%}
+.tabla col.c-x{width:68px}
+.tabla.con-acciones col.c-a,.tabla.con-acciones col.c-b{width:15%}
+.tabla.con-acciones col.c-c{width:26%}
+.tabla th{font-size:.75rem;font-weight:700;color:var(--muted);text-align:right;padding:8px 6px 6px;vertical-align:bottom;line-height:1.2}
+.tabla td{padding:4px 6px;border-top:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;height:45px}
+.tabla th:first-child,.tabla td:first-child{padding-left:12px}
+.tabla th:last-child,.tabla td:last-child{padding-right:12px}
+.tabla .inp{height:36px;padding:0 8px}
+td.piezas{font-weight:650}
+td.piezas.cero{color:var(--zero);font-weight:400}
+tr.usuario td:first-child{box-shadow:inset 3px 0 0 var(--user)}
+td.acc{white-space:nowrap;padding-left:0;padding-right:6px}
+td.acc .btn-icon{vertical-align:middle;width:30px;height:30px}
+tr.vacio td{text-align:left;color:var(--muted);font-style:italic;height:auto;padding:12px}
+.tabla tfoot th,.tabla tfoot td{background:var(--surface-2);border-top:2px solid var(--border-strong);font-weight:800;
+  color:var(--text);font-size:.95rem;height:42px;padding-top:4px;padding-bottom:4px;vertical-align:middle}
+.tabla tfoot th{text-align:left}
+
+.t-agregar{padding:10px 12px 12px;border-top:1px solid var(--border)}
+.t-agregar .cap{font-size:.78rem;color:var(--muted);font-weight:700;margin:0 0 6px}
+.fila-agregar{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center}
+.fila-agregar .por{color:var(--muted);font-weight:700}
+
+@keyframes destello{0%,45%{background:var(--flash)}100%{background:transparent}}
+tr.destello td{animation:destello 2.2s ease-out}
+@keyframes destello-borde{0%,45%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.tarjeta.destello{animation:destello-borde 2.2s ease-out}
+@media (prefers-reduced-motion: reduce){
+  .inp.rechazo{animation:none}
+  .aviso{transition:none}
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 600px){
+  .cabecera{padding:14px 12px 12px}
+  .herramientas{width:100%}
+  .nuevo-largo{flex:1 1 100%}
+  .nuevo-largo .campo-unidad{flex:1}
+  .nuevo-largo .campo-unidad .inp{width:100%}
+  .archivo{flex:1 1 100%}
+  .archivo .btn{flex:1}
+  .totales{padding:8px 12px}
+  .totales .etq{display:none}
+  .totales .grupo{width:100%;justify-content:space-between;margin-left:0}
+  .total{flex-direction:column;gap:0}
+  .t-val{font-size:1.3rem}
+  .largos{padding:12px;columns:auto}
+  .tarjeta{margin-bottom:12px}
+  .tabla col.c-a,.tabla col.c-b{width:18%}
+  .tabla col.c-c{width:30%}
+  .tabla th,.tabla td{padding-left:4px;padding-right:4px}
+  .tabla th:first-child,.tabla td:first-child{padding-left:10px}
+  .tabla th:last-child,.tabla td:last-child{padding-right:10px}
+  td.acc{padding-right:6px}
+}
+@media print{
+  .barra-totales{position:static}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">Esta página necesita JavaScript activado para calcular.</p></noscript>
+
+<header class="cabecera">
+  <div class="marca">
+    <svg viewBox="0 0 42 42" aria-hidden="true">
+      <rect x="1" y="1" width="40" height="40" rx="9" fill="var(--accent)"/>
+      <g fill="none" stroke="var(--on-accent)" stroke-width="2">
+        <circle cx="21" cy="21" r="13.5" opacity=".55"/>
+        <circle cx="21" cy="21" r="9" opacity=".8"/>
+        <circle cx="21" cy="21" r="4.5"/>
+      </g>
+      <circle cx="21" cy="21" r="1.4" fill="var(--on-accent)"/>
+    </svg>
+    <div>
+      <h1>CUBICADOR DE MADERA</h1>
+      <p class="ref">1 pieza = bloque de 10 × 10 cm y 3 m de largo</p>
+    </div>
+  </div>
+  <div class="herramientas">
+    <div class="nuevo-largo" role="group" aria-label="Agregar largo">
+      <label for="nuevoLargo">Nuevo largo</label>
+      <div class="campo-unidad">
+        <input id="nuevoLargo" class="inp" data-tipo="decimal" inputmode="decimal" autocomplete="off" maxlength="10"
+               enterkeyhint="done" placeholder="Largo" aria-label="Nuevo largo en metros">
+        <span aria-hidden="true">m</span>
+      </div>
+      <button type="button" id="btnAgregarLargo" class="btn primario"></button>
+    </div>
+    <div class="archivo">
+      <button type="button" id="btnExportar" class="btn"></button>
+      <button type="button" id="btnImportar" class="btn"></button>
+      <input type="file" id="archivo" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+</header>
+
+<div class="barra-totales" id="barraTotales">
+  <div class="totales">
+    <span class="etq">Total general</span>
+    <div class="grupo">
+      <div class="total"><span class="t-lbl">Total bloques</span><span class="t-val" id="totalBloques">0</span></div>
+      <div class="total principal"><span class="t-lbl">Total piezas</span><span class="t-val" id="totalPiezas">0,00</span></div>
+    </div>
+  </div>
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+</div>
+
+<main id="largos" class="largos"></main>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   Medidas iniciales (Hoja2 de Cubicar_Madera.xlsx). Largo en metros;
+   cada medida es [Lado A (cm), Lado B (cm)]. 47 medidas en 5 largos.
+   ===================================================================== */
+const MEDIDAS_INICIALES = [
+  [3,   [[20,20],[20,15],[25,20],[15,15],[30,15],[20,10],[25,12],[25,10],[15,12],[15,5],[25,15],[15,10]]],
+  [2.5, [[25,10],[25,15],[20,20],[15,15],[30,15],[30,12],[30,10],[20,5],[25,20],[15,12],[12,12],[20,15]]],
+  [2,   [[20,15],[15,15],[20,12],[25,20],[10,10],[30,25],[15,12],[15,10],[25,25],[20,20],[30,20],[25,10],[25,12],[12,12]]],
+  [1.5, [[15,10],[10,10],[15,12],[20,15],[25,20],[15,15]]],
+  [1,   [[25,20],[25,15],[20,15]]]
+];
+
+/* ---------------- Estado ---------------- */
+let secuencia = 0;
+const nuevoId = () => 'n' + (++secuencia);
+let largos = [];
+let edicion = null; // { tipo: 'medida' | 'largo', id }
+
+function crearInicial() {
+  return MEDIDAS_INICIALES.map(([m, medidas]) => ({
+    id: nuevoId(), m, inicial: true,
+    medidas: medidas.map(([a, b]) => ({ id: nuevoId(), a, b, cant: 0, inicial: true }))
+  }));
+}
+const ordenar = lista => lista.sort((x, y) => y.m - x.m);
+const mismaMedida = (x, a, b) => (x.a === a && x.b === b) || (x.a === b && x.b === a);
+const buscarLargo = lid => largos.find(L => L.id === lid);
+function buscarMedida(mid) {
+  for (const L of largos) {
+    const x = L.medidas.find(md => md.id === mid);
+    if (x) return { L, x };
+  }
+  return null;
+}
+
+/* ---------------- Cálculo (fórmula de la sección 2.2) ---------------- */
+const piezasPorBloque = (a, b, m) => (a * b * m) / 3 / 100;
+const piezasDeMedida = (x, m) => piezasPorBloque(x.a, x.b, m) * x.cant;
+function totalesLargo(L) {
+  let piezas = 0, bloques = 0;
+  for (const x of L.medidas) { piezas += piezasDeMedida(x, L.m); bloques += x.cant; }
+  return { piezas, bloques };
+}
+
+/* ---------------- Formato: coma decimal, punto de miles ---------------- */
+const agrupar = entero => entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// 2 decimales redondeando (72,575 -> 72,58). Solo para mostrar; el cálculo usa el valor completo.
+function fmt2(x) {
+  const centesimos = Math.round(Number((x * 100).toPrecision(12)));
+  const entero = Math.floor(centesimos / 100);
+  const dec = centesimos - entero * 100;
+  return agrupar(String(entero)) + ',' + String(dec).padStart(2, '0');
+}
+const fmtEntero = n => agrupar(String(n));
+function partesDecimal(x) {
+  const s = Number(x.toPrecision(12)).toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
+  const [e, d] = s.split('.');
+  return { e, d };
+}
+function fmtDec(x) { const { e, d } = partesDecimal(x); return agrupar(e) + (d ? ',' + d : ''); }
+function fmtDecCampo(x) { const { e, d } = partesDecimal(x); return e + (d ? ',' + d : ''); }
+
+/* ---------------- Entradas ---------------- */
+const RE_ENTERO = /^\d*$/;
+const RE_DECIMAL = /^\d*[.,]?\d*$/;
+function leerNumeroCampo(s) {
+  s = s.trim();
+  if (!/\d/.test(s) || !RE_DECIMAL.test(s)) return null;
+  return Number(s.replace(',', '.'));
+}
+
+/* ---------------- Íconos ---------------- */
+const ICONOS = {
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  lapiz: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'
+};
+const icono = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>`;
+
+/* ---------------- Referencias DOM ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const contenedor = $('#largos');
+const totalPiezasEl = $('#totalPiezas');
+const totalBloquesEl = $('#totalBloques');
+const avisoEl = $('#aviso');
+const nuevoLargoEl = $('#nuevoLargo');
+const archivoEl = $('#archivo');
+$('#btnAgregarLargo').innerHTML = icono('mas') + '<span>Agregar largo</span>';
+$('#btnExportar').innerHTML = icono('bajar') + '<span>Exportar CSV</span>';
+$('#btnImportar').innerHTML = icono('subir') + '<span>Importar CSV</span>';
+
+const tarjetaDe = lid => contenedor.querySelector(`.tarjeta[data-lid="${lid}"]`);
+const filaDe = mid => contenedor.querySelector(`tr[data-mid="${mid}"]`);
+
+/* ---------------- Render ---------------- */
+function htmlFila(L, x, conAcciones) {
+  const enEdicion = edicion && edicion.tipo === 'medida' && edicion.id === x.id;
+  const mTxt = fmtDec(L.m);
+  const p = piezasDeMedida(x, L.m);
+  const celdaA = enEdicion
+    ? `<input class="inp" data-tipo="decimal" data-campo="edit-a" data-mid="${x.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="next" value="${fmtDecCampo(x.a)}" aria-label="Corregir Lado A (cm)">`
+    : fmtDec(x.a);
+  const celdaB = enEdicion
+    ? `<input class="inp" data-tipo="decimal" data-campo="edit-b" data-mid="${x.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="done" value="${fmtDecCampo(x.b)}" aria-label="Corregir Lado B (cm)">`
+    : fmtDec(x.b);
+  let acciones = '';
+  if (conAcciones) {
+    if (x.inicial) acciones = '<td class="acc"></td>';
+    else if (enEdicion) acciones = `<td class="acc">
+        <button type="button" class="btn-icon ok" data-accion="guardar-medida" data-mid="${x.id}" aria-label="Guardar corrección" title="Guardar">${icono('ok')}</button><button type="button" class="btn-icon" data-accion="cancelar" aria-label="Cancelar corrección" title="Cancelar">${icono('x')}</button></td>`;
+    else acciones = `<td class="acc">
+        <button type="button" class="btn-icon" data-accion="editar-medida" data-mid="${x.id}" aria-label="Corregir medida ${fmtDec(x.a)} × ${fmtDec(x.b)} cm" title="Corregir medida">${icono('lapiz')}</button><button type="button" class="btn-icon peligro" data-accion="eliminar-medida" data-mid="${x.id}" aria-label="Eliminar medida ${fmtDec(x.a)} × ${fmtDec(x.b)} cm" title="Eliminar medida">${icono('basura')}</button></td>`;
+  }
+  return `<tr data-mid="${x.id}"${x.inicial ? '' : ' class="usuario"'}>
+    <td>${celdaA}</td><td>${celdaB}</td>
+    <td><input class="inp" data-tipo="entero" data-cant="${x.id}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="9" enterkeyhint="next" value="${x.cant}" aria-label="Cantidad de bloques de ${fmtDec(x.a)} × ${fmtDec(x.b)} cm, largo ${mTxt} m"></td>
+    <td class="piezas${x.cant ? '' : ' cero'}" data-piezas="${x.id}" data-v="${p}">${fmt2(p)}</td>
+    ${acciones}
+  </tr>`;
+}
+
+function htmlLargo(L) {
+  const mTxt = fmtDec(L.m);
+  const conAcciones = L.medidas.some(x => !x.inicial);
+  const columnas = conAcciones ? 5 : 4;
+  const enEdicion = edicion && edicion.tipo === 'largo' && edicion.id === L.id;
+  let cabecera;
+  if (enEdicion) {
+    cabecera = `<div class="t-edit-largo">
+        <label for="ed-${L.id}">Largo</label>
+        <div class="campo-unidad"><input id="ed-${L.id}" class="inp" data-tipo="decimal" data-campo="edit-largo" data-lid="${L.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="done" value="${fmtDecCampo(L.m)}" aria-label="Corregir largo en metros"><span aria-hidden="true">m</span></div>
+        <button type="button" class="btn-icon ok" data-accion="guardar-largo" data-lid="${L.id}" aria-label="Guardar corrección del largo" title="Guardar">${icono('ok')}</button><button type="button" class="btn-icon" data-accion="cancelar" aria-label="Cancelar corrección" title="Cancelar">${icono('x')}</button>
+      </div>`;
+  } else {
+    cabecera = `<h2 class="t-titulo" tabindex="-1">Largo ${mTxt} m</h2>` + (L.inicial ? '' :
+      `<span class="tag">Nuevo</span><span class="t-acc">
+        <button type="button" class="btn-icon" data-accion="editar-largo" data-lid="${L.id}" aria-label="Corregir largo ${mTxt} m" title="Corregir largo">${icono('lapiz')}</button><button type="button" class="btn-icon peligro" data-accion="eliminar-largo" data-lid="${L.id}" aria-label="Eliminar largo ${mTxt} m" title="Eliminar largo">${icono('basura')}</button>
+      </span>`);
+  }
+  const filas = L.medidas.length
+    ? L.medidas.map(x => htmlFila(L, x, conAcciones)).join('')
+    : `<tr class="vacio"><td colspan="${columnas}">Este largo aún no tiene medidas. Agrégalas abajo.</td></tr>`;
+  return `<section class="tarjeta" data-lid="${L.id}" aria-label="Largo ${mTxt} m">
+    <div class="t-cab">${cabecera}</div>
+    <table class="tabla${conAcciones ? ' con-acciones' : ''}">
+      <colgroup><col class="c-a"><col class="c-b"><col class="c-c"><col class="c-p">${conAcciones ? '<col class="c-x">' : ''}</colgroup>
+      <thead><tr><th scope="col">Lado A (cm)</th><th scope="col">Lado B (cm)</th><th scope="col">Cantidad</th><th scope="col">Total piezas</th>${conAcciones ? '<th scope="col"><span class="sr">Acciones</span></th>' : ''}</tr></thead>
+      <tbody>${filas}</tbody>
+      <tfoot><tr><th scope="row" colspan="2">Subtotal ${mTxt} m</th><td data-sub-bloques="${L.id}">0</td><td data-sub-piezas="${L.id}">0,00</td>${conAcciones ? '<td></td>' : ''}</tr></tfoot>
+    </table>
+    <div class="t-agregar">
+      <p class="cap" id="cap-${L.id}">Agregar medida en ${mTxt} m (lados en cm)</p>
+      <div class="fila-agregar" role="group" aria-labelledby="cap-${L.id}">
+        <input class="inp" data-tipo="decimal" data-campo="nueva-a" data-lid="${L.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="next" placeholder="Lado A" aria-label="Lado A (cm) de la nueva medida">
+        <span class="por" aria-hidden="true">×</span>
+        <input class="inp" data-tipo="decimal" data-campo="nueva-b" data-lid="${L.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="done" placeholder="Lado B" aria-label="Lado B (cm) de la nueva medida">
+        <button type="button" class="btn primario" data-accion="agregar-medida" data-lid="${L.id}">${icono('mas')}<span>Agregar</span></button>
+      </div>
+    </div>
+  </section>`;
+}
+
+function render() {
+  contenedor.innerHTML = largos.map(htmlLargo).join('');
+  actualizar();
+}
+
+// Recalcula piezas de cada medida, subtotales y totales (sin redondear; solo se redondea al mostrar).
+function actualizar() {
+  let totalPiezas = 0, totalBloques = 0;
+  for (const L of largos) {
+    let piezas = 0, bloques = 0;
+    for (const x of L.medidas) {
+      const p = piezasDeMedida(x, L.m);
+      piezas += p; bloques += x.cant;
+      const td = contenedor.querySelector(`[data-piezas="${x.id}"]`);
+      if (td) { td.textContent = fmt2(p); td.dataset.v = p; td.classList.toggle('cero', x.cant === 0); }
+    }
+    const sb = contenedor.querySelector(`[data-sub-bloques="${L.id}"]`);
+    const sp = contenedor.querySelector(`[data-sub-piezas="${L.id}"]`);
+    if (sb) sb.textContent = fmtEntero(bloques);
+    if (sp) { sp.textContent = fmt2(piezas); sp.dataset.v = piezas; }
+    totalPiezas += piezas; totalBloques += bloques;
+  }
+  totalPiezasEl.textContent = fmt2(totalPiezas);
+  totalPiezasEl.dataset.v = totalPiezas;
+  totalBloquesEl.textContent = fmtEntero(totalBloques);
+}
+
+/* ---------------- Avisos y navegación ---------------- */
+let temporizadorAviso = 0;
+function aviso(texto, tipo = 'info') {
+  avisoEl.textContent = texto;
+  avisoEl.className = 'aviso visible' + (tipo === 'error' ? ' error' : '');
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => avisoEl.classList.remove('visible'), tipo === 'error' ? 4500 : 4000);
+}
+const movimiento = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+function destello(el) {
+  el.classList.remove('destello');
+  void el.offsetWidth;
+  el.classList.add('destello');
+  setTimeout(() => el.classList.remove('destello'), 2300);
+}
+function marcarRechazo(inp) {
+  inp.classList.remove('rechazo');
+  void inp.offsetWidth;
+  inp.classList.add('rechazo');
+  setTimeout(() => inp.classList.remove('rechazo'), 900);
+}
+function irACantidad(mid) {
+  const inp = contenedor.querySelector(`input[data-cant="${mid}"]`);
+  if (!inp) return;
+  const tr = inp.closest('tr');
+  tr.scrollIntoView({ behavior: movimiento(), block: 'center' });
+  inp.focus({ preventScroll: true });
+  destello(tr);
+}
+function irALargo(lid, enfocarNuevaMedida) {
+  const card = tarjetaDe(lid);
+  if (!card) return;
+  card.scrollIntoView({ behavior: movimiento(), block: 'start' });
+  destello(card);
+  const destino = enfocarNuevaMedida ? card.querySelector('[data-campo="nueva-a"]') : card.querySelector('.t-titulo');
+  if (destino) destino.focus({ preventScroll: true });
+}
+
+/* ---------------- Acciones ---------------- */
+function leerCampo(inp, nombre) {
+  const v = leerNumeroCampo(inp.value);
+  if (v === null || !isFinite(v)) {
+    aviso(`Ingresa ${nombre}.`, 'error');
+    marcarRechazo(inp);
+    inp.focus();
+    return null;
+  }
+  return v;
+}
+
+function agregarMedida(lid) {
+  const L = buscarLargo(lid);
+  const card = tarjetaDe(lid);
+  if (!L || !card) return;
+  const ia = card.querySelector('[data-campo="nueva-a"]');
+  const ib = card.querySelector('[data-campo="nueva-b"]');
+  const a = leerCampo(ia, 'el Lado A (cm)'); if (a === null) return;
+  const b = leerCampo(ib, 'el Lado B (cm)'); if (b === null) return;
+  const existente = L.medidas.find(x => mismaMedida(x, a, b));
+  if (existente) {
+    ia.value = ''; ib.value = '';
+    aviso(`La medida ${fmtDec(existente.a)} × ${fmtDec(existente.b)} cm ya existe en el largo ${fmtDec(L.m)} m. No se creó otra: ingresa la cantidad en esa fila.`);
+    irACantidad(existente.id);
+    return;
+  }
+  const nueva = { id: nuevoId(), a, b, cant: 0, inicial: false };
+  L.medidas.push(nueva);
+  edicion = null;
+  render();
+  aviso(`Medida ${fmtDec(a)} × ${fmtDec(b)} cm agregada en ${fmtDec(L.m)} m. Ingresa la cantidad.`);
+  irACantidad(nueva.id);
+}
+
+function agregarLargo() {
+  const m = leerCampo(nuevoLargoEl, 'el largo (m)');
+  if (m === null) return;
+  const existente = largos.find(L => L.m === m);
+  nuevoLargoEl.value = '';
+  if (existente) {
+    aviso(`El largo ${fmtDec(m)} m ya existe. No se creó otro: se muestra el existente.`);
+    irALargo(existente.id, false);
+    return;
+  }
+  const L = { id: nuevoId(), m, inicial: false, medidas: [] };
+  largos.push(L);
+  ordenar(largos);
+  edicion = null;
+  render();
+  aviso(`Largo ${fmtDec(m)} m creado. Agrega sus medidas.`);
+  irALargo(L.id, true);
+}
+
+function iniciarEdicion(tipo, id) {
+  edicion = { tipo, id };
+  render();
+  const inp = tipo === 'medida'
+    ? contenedor.querySelector(`[data-campo="edit-a"][data-mid="${id}"]`)
+    : contenedor.querySelector(`[data-campo="edit-largo"][data-lid="${id}"]`);
+  if (inp) { inp.focus(); inp.select(); }
+}
+
+function cancelarEdicion() {
+  const anterior = edicion;
+  edicion = null;
+  render();
+  if (!anterior) return;
+  if (anterior.tipo === 'medida') {
+    const b = contenedor.querySelector(`[data-accion="editar-medida"][data-mid="${anterior.id}"]`);
+    if (b) b.focus();
+  } else {
+    const b = contenedor.querySelector(`[data-accion="editar-largo"][data-lid="${anterior.id}"]`);
+    if (b) b.focus();
+  }
+}
+
+function guardarMedida(mid) {
+  const r = buscarMedida(mid);
+  const tr = filaDe(mid);
+  if (!r || r.x.inicial || !tr) return;
+  const a = leerCampo(tr.querySelector('[data-campo="edit-a"]'), 'el Lado A (cm)'); if (a === null) return;
+  const b = leerCampo(tr.querySelector('[data-campo="edit-b"]'), 'el Lado B (cm)'); if (b === null) return;
+  const existente = r.L.medidas.find(x => x !== r.x && mismaMedida(x, a, b));
+  edicion = null;
+  if (existente) {
+    render();
+    aviso(`La medida ${fmtDec(existente.a)} × ${fmtDec(existente.b)} cm ya existe en el largo ${fmtDec(r.L.m)} m. No se hizo la corrección: ingresa la cantidad en esa fila.`);
+    irACantidad(existente.id);
+    return;
+  }
+  r.x.a = a; r.x.b = b;
+  render();
+  aviso(`Medida corregida a ${fmtDec(a)} × ${fmtDec(b)} cm.`);
+  irACantidad(mid);
+}
+
+function guardarLargo(lid) {
+  const L = buscarLargo(lid);
+  const inp = contenedor.querySelector(`[data-campo="edit-largo"][data-lid="${lid}"]`);
+  if (!L || L.inicial || !inp) return;
+  const m = leerCampo(inp, 'el largo (m)'); if (m === null) return;
+  const existente = largos.find(x => x !== L && x.m === m);
+  edicion = null;
+  if (existente) {
+    render();
+    aviso(`El largo ${fmtDec(m)} m ya existe. No se hizo la corrección: se muestra el largo existente.`);
+    irALargo(existente.id, false);
+    return;
+  }
+  L.m = m;
+  ordenar(largos);
+  render();
+  aviso(`Largo corregido a ${fmtDec(m)} m.`);
+  irALargo(L.id, false);
+}
+
+function eliminarMedida(mid) {
+  const r = buscarMedida(mid);
+  if (!r || r.x.inicial) return;
+  if (!confirm(`¿Eliminar la medida ${fmtDec(r.x.a)} × ${fmtDec(r.x.b)} cm del largo ${fmtDec(r.L.m)} m?`)) return;
+  r.L.medidas = r.L.medidas.filter(x => x !== r.x);
+  edicion = null;
+  render();
+  aviso(`Medida ${fmtDec(r.x.a)} × ${fmtDec(r.x.b)} cm eliminada.`);
+  const t = tarjetaDe(r.L.id);
+  if (t) t.querySelector('.t-titulo').focus({ preventScroll: true });
+}
+
+function eliminarLargo(lid) {
+  const L = buscarLargo(lid);
+  if (!L || L.inicial) return;
+  const n = L.medidas.length;
+  const detalle = n ? ` y sus ${n} medida${n === 1 ? '' : 's'}` : '';
+  if (!confirm(`¿Eliminar el largo ${fmtDec(L.m)} m${detalle}?`)) return;
+  largos = largos.filter(x => x !== L);
+  edicion = null;
+  render();
+  aviso(`Largo ${fmtDec(L.m)} m eliminado.`);
+}
+
+function siguienteCantidad(inp) {
+  const todos = [...contenedor.querySelectorAll('input[data-cant]')];
+  const i = todos.indexOf(inp);
+  if (i >= 0 && i < todos.length - 1) todos[i + 1].focus();
+  else inp.blur();
+}
+
+/* ---------------- Eventos ---------------- */
+const ultimoValido = new WeakMap();
+const recienEnfocado = new WeakSet();
+
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (!(t instanceof HTMLInputElement) || !t.dataset.tipo) return;
+  ultimoValido.set(t, t.value);
+  if (t.dataset.cant) {
+    // Al entrar a una cantidad se selecciona su valor, para que lo digitado lo reemplace.
+    recienEnfocado.add(t);
+    try { t.select(); } catch (_) {}
+    setTimeout(() => {
+      if (document.activeElement === t && recienEnfocado.has(t)) { try { t.select(); } catch (_) {} }
+    }, 0);
+  }
+});
+document.addEventListener('mouseup', e => {
+  const t = e.target;
+  if (recienEnfocado.has(t)) { e.preventDefault(); recienEnfocado.delete(t); }
+});
+document.addEventListener('keydown', e => {
+  if (recienEnfocado.has(e.target)) recienEnfocado.delete(e.target);
+}, true);
+
+// Validación mientras se digita: solo números >= 0 (enteros en la cantidad).
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!(t instanceof HTMLInputElement) || !t.dataset.tipo) return;
+  const entero = t.dataset.tipo === 'entero';
+  const v = t.value;
+  if (!(entero ? RE_ENTERO : RE_DECIMAL).test(v)) {
+    const previo = ultimoValido.has(t) ? ultimoValido.get(t) : '';
+    const pos = Math.max(0, (t.selectionStart == null ? v.length : t.selectionStart) - (v.length - previo.length));
+    t.value = previo;
+    try { t.setSelectionRange(pos, pos); } catch (_) {}
+    marcarRechazo(t);
+    aviso(v.includes('-')
+      ? 'No se aceptan valores negativos.'
+      : entero
+        ? 'La cantidad de bloques debe ser un número entero (0, 1, 2…).'
+        : 'Solo se aceptan números mayores o iguales a 0 (usa coma para los decimales).', 'error');
+    return;
+  }
+  ultimoValido.set(t, v);
+  if (t.dataset.cant) {
+    const r = buscarMedida(t.dataset.cant);
+    if (r) { r.x.cant = v === '' ? 0 : parseInt(v, 10); actualizar(); }
+  }
+});
+
+document.addEventListener('focusout', e => {
+  const t = e.target;
+  if (!(t instanceof HTMLInputElement) || !t.dataset.tipo) return;
+  if (t.dataset.cant) {
+    const r = buscarMedida(t.dataset.cant);
+    if (r) t.value = String(r.x.cant);
+  } else {
+    const n = leerNumeroCampo(t.value);
+    t.value = n === null ? '' : fmtDecCampo(n);
+  }
+});
+
+contenedor.addEventListener('click', e => {
+  const b = e.target.closest('[data-accion]');
+  if (!b) return;
+  const { accion, lid, mid } = b.dataset;
+  switch (accion) {
+    case 'agregar-medida': agregarMedida(lid); break;
+    case 'editar-medida': iniciarEdicion('medida', mid); break;
+    case 'guardar-medida': guardarMedida(mid); break;
+    case 'eliminar-medida': eliminarMedida(mid); break;
+    case 'editar-largo': iniciarEdicion('largo', lid); break;
+    case 'guardar-largo': guardarLargo(lid); break;
+    case 'eliminar-largo': eliminarLargo(lid); break;
+    case 'cancelar': cancelarEdicion(); break;
+  }
+});
+
+contenedor.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!(t instanceof HTMLInputElement)) return;
+  if (e.key === 'Escape' && edicion && t.dataset.campo && t.dataset.campo.startsWith('edit-')) {
+    e.preventDefault(); cancelarEdicion(); return;
+  }
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (t.dataset.cant) { siguienteCantidad(t); return; }
+  switch (t.dataset.campo) {
+    case 'nueva-a': {
+      const ib = tarjetaDe(t.dataset.lid).querySelector('[data-campo="nueva-b"]');
+      if (ib.value.trim() === '') ib.focus(); else agregarMedida(t.dataset.lid);
+      break;
+    }
+    case 'nueva-b': agregarMedida(t.dataset.lid); break;
+    case 'edit-a': filaDe(t.dataset.mid).querySelector('[data-campo="edit-b"]').focus(); break;
+    case 'edit-b': guardarMedida(t.dataset.mid); break;
+    case 'edit-largo': guardarLargo(t.dataset.lid); break;
+  }
+});
+
+$('#btnAgregarLargo').addEventListener('click', agregarLargo);
+nuevoLargoEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregarLargo(); } });
+
+/* ---------------- Exportar (CSV: punto y coma, coma decimal, punto de miles) ---------------- */
+function generarCsv() {
+  const filas = [
+    ['CUBICADOR DE MADERA'],
+    ['Largo (m)', 'Lado A (cm)', 'Lado B (cm)', 'Cantidad (bloques)', 'Total piezas']
+  ];
+  let totalPiezas = 0, totalBloques = 0;
+  for (const L of largos) {
+    for (const x of L.medidas) {
+      filas.push([fmtDec(L.m), fmtDec(x.a), fmtDec(x.b), fmtEntero(x.cant), fmt2(piezasDeMedida(x, L.m))]);
+    }
+    const t = totalesLargo(L);
+    filas.push([`Subtotal ${fmtDec(L.m)} m`, '', '', fmtEntero(t.bloques), fmt2(t.piezas)]);
+    filas.push([]);
+    totalPiezas += t.piezas; totalBloques += t.bloques;
+  }
+  filas.push(['Total general', '', '', fmtEntero(totalBloques), fmt2(totalPiezas)]);
+  return '﻿' + filas.map(f => f.join(';')).join('\r\n') + '\r\n';
+}
+
+function nombreArchivo() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `cubicador-madera_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.csv`;
+}
+
+$('#btnExportar').addEventListener('click', () => {
+  const nombre = nombreArchivo();
+  const url = URL.createObjectURL(new Blob([generarCsv()], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre; a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  aviso(`Cálculo exportado: ${nombre}`);
+});
+
+/* ---------------- Importar ---------------- */
+function dividirLinea(linea) {
+  const celdas = [];
+  let actual = '', comillas = false;
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (comillas) {
+      if (c === '"') { if (linea[i + 1] === '"') { actual += '"'; i++; } else comillas = false; }
+      else actual += c;
+    } else if (c === '"') comillas = true;
+    else if (c === ';') { celdas.push(actual); actual = ''; }
+    else actual += c;
+  }
+  celdas.push(actual);
+  return celdas.map(s => s.trim());
+}
+// Números del archivo: coma decimal y punto de miles (ej. 1.234,5).
+function numeroArchivo(s) {
+  if (!/^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s)) return NaN;
+  return Number(s.replace(/\./g, '').replace(',', '.'));
+}
+function enteroArchivo(s) {
+  if (!/^(\d{1,3}(\.\d{3})+|\d+)$/.test(s)) return NaN;
+  return Number(s.replace(/\./g, ''));
+}
+
+function interpretarCsv(texto) {
+  const lineas = texto.replace(/^﻿/, '').split(/\r\n|\n|\r/);
+  let encabezado = false;
+  const leidos = [];
+  const porLargo = new Map();
+  const obtener = m => {
+    let r = porLargo.get(m);
+    if (!r) { r = { m, medidas: [] }; porLargo.set(m, r); leidos.push(r); }
+    return r;
+  };
+  const error = i => new Error(`El archivo tiene datos no válidos en la línea ${i + 1}: «${lineas[i].slice(0, 80)}». No se importó nada.`);
+  for (let i = 0; i < lineas.length; i++) {
+    const c = dividirLinea(lineas[i]);
+    while (c.length && c[c.length - 1] === '') c.pop();
+    if (!c.length) continue;
+    const primera = c[0].toLowerCase();
+    if (!encabezado) {
+      if (primera === 'largo (m)') encabezado = true;
+      continue;
+    }
+    if (primera.startsWith('subtotal')) {
+      const r = /^subtotal\s+(.+?)\s*m$/i.exec(c[0]);
+      const m = r ? numeroArchivo(r[1]) : NaN;
+      if (!isFinite(m)) throw error(i);
+      obtener(m);
+      continue;
+    }
+    if (primera === 'total general') continue;
+    if (c.length < 4) throw error(i);
+    const m = numeroArchivo(c[0]), a = numeroArchivo(c[1]), b = numeroArchivo(c[2]), cant = enteroArchivo(c[3]);
+    if (![m, a, b, cant].every(v => isFinite(v) && v >= 0)) throw error(i);
+    obtener(m).medidas.push({ a, b, cant });
+  }
+  if (!encabezado) throw new Error('El archivo no es un cálculo exportado por el Cubicador de Madera. No se importó nada.');
+
+  // Se parte de las medidas iniciales y se cargan los largos, medidas y cantidades del archivo.
+  // Piezas y totales NO se leen del archivo: se recalculan con la fórmula.
+  const base = crearInicial();
+  for (const r of leidos) {
+    let L = base.find(x => x.m === r.m);
+    if (!L) { L = { id: nuevoId(), m: r.m, inicial: false, medidas: [] }; base.push(L); }
+    for (const md of r.medidas) {
+      const existente = L.medidas.find(x => mismaMedida(x, md.a, md.b));
+      if (existente) existente.cant += md.cant;
+      else L.medidas.push({ id: nuevoId(), a: md.a, b: md.b, cant: md.cant, inicial: false });
+    }
+  }
+  return ordenar(base);
+}
+
+const hayDatos = () => largos.some(L => !L.inicial || L.medidas.some(x => !x.inicial || x.cant > 0));
+
+$('#btnImportar').addEventListener('click', () => {
+  if (hayDatos() && !confirm('Importar reemplaza el cálculo actual por el del archivo. ¿Continuar?')) return;
+  archivoEl.click();
+});
+
+function leerTexto(archivo) {
+  if (archivo.text) return archivo.text();
+  return new Promise((ok, mal) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(fr.result);
+    fr.onerror = () => mal(fr.error);
+    fr.readAsText(archivo, 'utf-8');
+  });
+}
+
+archivoEl.addEventListener('change', async () => {
+  const archivo = archivoEl.files && archivoEl.files[0];
+  archivoEl.value = '';
+  if (!archivo) return;
+  let texto;
+  try { texto = await leerTexto(archivo); }
+  catch (_) { aviso('No se pudo leer el archivo.', 'error'); return; }
+  let nuevos;
+  try { nuevos = interpretarCsv(texto); }
+  catch (err) { aviso(err.message, 'error'); return; }
+  largos = nuevos;
+  edicion = null;
+  render();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  const medidas = largos.reduce((n, L) => n + L.medidas.length, 0);
+  aviso(`Cálculo importado: ${largos.length} largos y ${medidas} medidas.`);
+});
+
+/* ---------------- Altura de la barra fija ---------------- */
+const barra = $('#barraTotales');
+const fijarAltura = () => document.documentElement.style.setProperty('--sticky', barra.offsetHeight + 'px');
+if ('ResizeObserver' in window) new ResizeObserver(fijarAltura).observe(barra);
+else addEventListener('resize', fijarAltura);
+fijarAltura();
+
+/* ---------------- Inicio ---------------- */
+largos = crearInicial();
+render();
+})();
+</script>
+</body>
+</html>
